@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// loads all scenes
+
 public class mainMenuLoader : MonoBehaviour
 {
     public void LoadScene(string sceneName)

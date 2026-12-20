@@ -14,6 +14,7 @@ public class MouseLook:MonoBehaviour
 
     private void Start()
     {
+        // Lock cursor to first-person view.
         Cursor.lockState=CursorLockMode.Locked;
         Cursor.visible=false;
     }
@@ -22,6 +23,7 @@ public class MouseLook:MonoBehaviour
     {
         if(Mouse.current==null)return;
 
+        // Read mouse pos for camera rotation.
         float mouseX=Mouse.current.delta.x.ReadValue()*mouseSensitivity*Time.deltaTime;
         float mouseY=Mouse.current.delta.y.ReadValue()*mouseSensitivity*Time.deltaTime;
 
@@ -39,6 +41,7 @@ public class MouseLook:MonoBehaviour
 
     private void HandleCameraTilt()
     {
+        //tilt while wall-running.
         float targetTilt=0f;
 
         if(playerMovement!=null&&playerMovement.IsWallRunning)

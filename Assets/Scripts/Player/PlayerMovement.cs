@@ -7,7 +7,7 @@ public class PlayerMovement:MonoBehaviour
     [Header("References")]
     [SerializeField]private CharacterController controller;
     [SerializeField]private Transform orientation;
-
+    
     [Header("Movement")]
     [SerializeField]private float walkSpeed=8f;
     [SerializeField]private float sprintSpeed=14f;
