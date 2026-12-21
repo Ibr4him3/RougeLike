@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// loads all scenes
+// All used Libaries
 
 public class mainMenuLoader : MonoBehaviour
 {
@@ -15,3 +15,4 @@ public class mainMenuLoader : MonoBehaviour
         Application.Quit();
     }
 }
+// loads all scenes

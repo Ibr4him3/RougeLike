@@ -20,6 +20,11 @@ public class EnemyMovement : MonoBehaviour
     public float pathUpdateInterval = 0.5f;
     public float waypointDistance = 0.5f;
 
+    [Header("Status Effects")]
+    private float baseMoveSpeed;
+    private float slowMultiplier = 1f;
+    private float slowTimer;
+
     private Rigidbody rb;
     private Transform player;
 
@@ -33,6 +38,8 @@ public class EnemyMovement : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
 
+        baseMoveSpeed = moveSpeed;
+
         GameObject playerObject =
             GameObject.FindGameObjectWithTag("Player");
 
@@ -43,12 +50,14 @@ public class EnemyMovement : MonoBehaviour
 
         if (pathfinding == null)
         {
-            pathfinding = FindAnyObjectByType<AStarPathfinding>();;
+            pathfinding = FindAnyObjectByType<AStarPathfinding>();
         }
     }
 
     void FixedUpdate()
     {
+        UpdateStatusEffects();
+
         if (player == null || pathfinding == null)
         {
             StopMovement();
@@ -80,6 +89,41 @@ public class EnemyMovement : MonoBehaviour
         {
             FollowPath();
         }
+    }
+
+    void UpdateStatusEffects()
+    {
+        if (slowTimer > 0)
+        {
+            slowTimer -= Time.fixedDeltaTime;
+
+            if (slowTimer <= 0)
+            {
+                slowMultiplier = 1f;
+                moveSpeed = baseMoveSpeed;
+
+                Debug.Log("Enemy slow effect ended.");
+            }
+        }
+    }
+
+    public void ApplySlow(float multiplier, float duration)
+    {
+        if (duration <= 0 || multiplier >= 1)
+        {
+            return;
+        }
+
+        slowMultiplier = Mathf.Min(
+            slowMultiplier,
+            Mathf.Clamp(multiplier, 0f, 1f)
+        );
+
+        slowTimer = Mathf.Max(slowTimer, duration);
+
+        moveSpeed = baseMoveSpeed * slowMultiplier;
+
+        Debug.Log("Enemy slowed. Current speed: " + moveSpeed);
     }
 
     bool HasLineOfSight()

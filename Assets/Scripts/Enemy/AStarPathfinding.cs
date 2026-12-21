@@ -19,6 +19,7 @@ public class AStarPathfinding : MonoBehaviour
     private int gridSizeX;
     private int gridSizeY;
 
+    // Stores the information for each position on the grid.
     private class Node
     {
         public bool walkable;
@@ -32,13 +33,13 @@ public class AStarPathfinding : MonoBehaviour
 
         public Node parent;
 
+        // The total cost of reaching this node.
         public int fCost
         {
             get { return gCost + hCost; }
         }
 
-        public Node(bool walkable, Vector3 worldPosition,
-                    int gridX, int gridY)
+        public Node(bool walkable, Vector3 worldPosition, int gridX, int gridY)
         {
             this.walkable = walkable;
             this.worldPosition = worldPosition;
@@ -56,13 +57,8 @@ public class AStarPathfinding : MonoBehaviour
     {
         nodeDiameter = nodeRadius * 2;
 
-        gridSizeX = Mathf.RoundToInt(
-            gridWorldSize.x / nodeDiameter
-        );
-
-        gridSizeY = Mathf.RoundToInt(
-            gridWorldSize.y / nodeDiameter
-        );
+        gridSizeX = Mathf.RoundToInt(gridWorldSize.x / nodeDiameter);
+        gridSizeY = Mathf.RoundToInt(gridWorldSize.y / nodeDiameter);
 
         grid = new Node[gridSizeX, gridSizeY];
 
@@ -74,12 +70,14 @@ public class AStarPathfinding : MonoBehaviour
         {
             for (int y = 0; y < gridSizeY; y++)
             {
+                // Finds the world position of the current grid node.
                 Vector3 worldPoint = bottomLeft
                     + Vector3.right * (x * nodeDiameter + nodeRadius)
                     + Vector3.forward * (y * nodeDiameter + nodeRadius);
 
                 RaycastHit hit;
 
+                // Checks if there is ground underneath this position.
                 bool hasGround = Physics.Raycast(
                     worldPoint + Vector3.up * groundCheckHeight,
                     Vector3.down,
@@ -90,20 +88,15 @@ public class AStarPathfinding : MonoBehaviour
 
                 if (!hasGround)
                 {
-                    grid[x, y] = new Node(
-                        false, worldPoint, x, y
-                    );
-
+                    grid[x, y] = new Node(false, worldPoint, x, y);
                     continue;
                 }
 
                 Vector3 groundPosition = hit.point;
 
-                Vector3 bottom = groundPosition
-                    + Vector3.up * nodeRadius;
-
-                Vector3 top = groundPosition
-                    + Vector3.up * (enemyHeight - nodeRadius);
+                // Checks if an enemy can fit at this position.
+                Vector3 bottom = groundPosition + Vector3.up * nodeRadius;
+                Vector3 top = groundPosition + Vector3.up * (enemyHeight - nodeRadius);
 
                 bool blocked = Physics.CheckCapsule(
                     bottom,
@@ -112,23 +105,17 @@ public class AStarPathfinding : MonoBehaviour
                     obstacleMask
                 );
 
-                grid[x, y] = new Node(
-                    !blocked,
-                    groundPosition,
-                    x,
-                    y
-                );
+                grid[x, y] = new Node(!blocked, groundPosition, x, y);
             }
         }
     }
 
-    public List<Vector3> FindPath(
-        Vector3 startPosition,
-        Vector3 targetPosition)
+    public List<Vector3> FindPath(Vector3 startPosition, Vector3 targetPosition)
     {
         Node startNode = NodeFromWorldPoint(startPosition);
         Node targetNode = NodeFromWorldPoint(targetPosition);
 
+        // A path cannot be created if either position is blocked.
         if (!startNode.walkable || !targetNode.walkable)
         {
             return null;
@@ -143,6 +130,7 @@ public class AStarPathfinding : MonoBehaviour
         {
             Node currentNode = openSet[0];
 
+            // Finds the node with the lowest total movement cost.
             foreach (Node node in openSet)
             {
                 if (node.fCost < currentNode.fCost ||
@@ -156,6 +144,7 @@ public class AStarPathfinding : MonoBehaviour
             openSet.Remove(currentNode);
             closedSet.Add(currentNode);
 
+            // The target has been reached, so the path can be returned.
             if (currentNode == targetNode)
             {
                 return RetracePath(startNode, targetNode);
@@ -163,24 +152,20 @@ public class AStarPathfinding : MonoBehaviour
 
             foreach (Node neighbour in GetNeighbours(currentNode))
             {
-                if (!neighbour.walkable ||
-                    closedSet.Contains(neighbour))
+                if (!neighbour.walkable || closedSet.Contains(neighbour))
                 {
                     continue;
                 }
 
-                int newMovementCost =
-                    currentNode.gCost +
-                    GetDistance(currentNode, neighbour);
+                int newMovementCost = currentNode.gCost
+                    + GetDistance(currentNode, neighbour);
 
-                bool isBetterPath =
-                    newMovementCost < neighbour.gCost;
+                bool isBetterPath = newMovementCost < neighbour.gCost;
 
                 if (isBetterPath || !openSet.Contains(neighbour))
                 {
                     neighbour.gCost = newMovementCost;
-                    neighbour.hCost =
-                        GetDistance(neighbour, targetNode);
+                    neighbour.hCost = GetDistance(neighbour, targetNode);
 
                     neighbour.parent = currentNode;
 
@@ -192,6 +177,7 @@ public class AStarPathfinding : MonoBehaviour
             }
         }
 
+        // No suitable path was found.
         return null;
     }
 
@@ -199,6 +185,7 @@ public class AStarPathfinding : MonoBehaviour
     {
         List<Node> neighbours = new List<Node>();
 
+        // Checks the surrounding nodes, including diagonal positions.
         for (int x = -1; x <= 1; x++)
         {
             for (int y = -1; y <= 1; y++)
@@ -211,13 +198,14 @@ public class AStarPathfinding : MonoBehaviour
                 int checkX = node.gridX + x;
                 int checkY = node.gridY + y;
 
+                // Makes sure the position is inside the grid.
                 if (checkX < 0 || checkX >= gridSizeX ||
                     checkY < 0 || checkY >= gridSizeY)
                 {
                     continue;
                 }
 
-                // Prevent diagonal movement through wall corners.
+                // Stops enemies moving diagonally through wall corners.
                 if (x != 0 && y != 0)
                 {
                     if (!grid[node.gridX + x, node.gridY].walkable ||
@@ -240,6 +228,7 @@ public class AStarPathfinding : MonoBehaviour
 
         Node currentNode = endNode;
 
+        // Follows the parent nodes backwards to rebuild the path.
         while (currentNode != startNode)
         {
             path.Add(currentNode.worldPosition);
@@ -257,16 +246,16 @@ public class AStarPathfinding : MonoBehaviour
             - Vector3.right * gridWorldSize.x / 2
             - Vector3.forward * gridWorldSize.y / 2;
 
+        // Converts the world position into grid coordinates.
         int x = Mathf.RoundToInt(
-            (worldPosition.x - bottomLeft.x - nodeRadius)
-            / nodeDiameter
+            (worldPosition.x - bottomLeft.x - nodeRadius) / nodeDiameter
         );
 
         int y = Mathf.RoundToInt(
-            (worldPosition.z - bottomLeft.z - nodeRadius)
-            / nodeDiameter
+            (worldPosition.z - bottomLeft.z - nodeRadius) / nodeDiameter
         );
 
+        // Keeps the coordinates inside the grid boundaries.
         x = Mathf.Clamp(x, 0, gridSizeX - 1);
         y = Mathf.Clamp(y, 0, gridSizeY - 1);
 
@@ -278,6 +267,7 @@ public class AStarPathfinding : MonoBehaviour
         int distanceX = Mathf.Abs(nodeA.gridX - nodeB.gridX);
         int distanceY = Mathf.Abs(nodeA.gridY - nodeB.gridY);
 
+        // Diagonal movement costs 14, while straight movement costs 10.
         if (distanceX > distanceY)
         {
             return 14 * distanceY + 10 * (distanceX - distanceY);
